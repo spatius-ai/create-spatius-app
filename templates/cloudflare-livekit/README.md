@@ -6,6 +6,7 @@ A voice-avatar app built with Cloudflare Workers, LiveKit, and Spatius.
 
 Requires Node.js 22.12+, Python 3.11–3.14,
 {{SPATIUS_JAVASCRIPT_PACKAGE_MANAGER}}, and {{SPATIUS_PYTHON_PACKAGE_MANAGER}}.
+When using npm, version 11 or later is required for the dependency overrides.
 You'll also need a LiveKit Cloud project and a [Spatius Studio](https://app.spatius.ai)
 account.
 
@@ -53,6 +54,14 @@ __SPATIUS_DEV_COMMAND__
 This starts the Python agent first, then starts the frontend and Cloudflare
 Worker once the agent has registered with LiveKit. If registration takes more
 than 60 seconds, startup stops with an error.
+
+To choose a frontend port, append Vite options to the development command:
+
+```sh
+__SPATIUS_DEV_COMMAND__ -- --port 5199 --host 127.0.0.1
+```
+
+These options are forwarded only to the frontend, not to the Python agent.
 
 Press Ctrl+C once to stop both services. If shutdown logs cover the shell prompt
 and it looks as though another Ctrl+C is required, use pnpm 12.4.1 or later for

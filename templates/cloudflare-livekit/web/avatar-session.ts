@@ -13,6 +13,45 @@ export interface AvatarSessionController {
 }
 let initialization: Promise<void> | undefined;
 
+// AvatarView initializes asynchronously. Its current SDK reports renderer
+// initialization errors through diagnostics, so also bound the first-frame wait.
+function waitForFirstRendering(
+  view: AvatarView,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const finish = (error?: unknown) => {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
+      view.onFirstRendering = undefined;
+      if (error !== undefined)
+        reject(
+          error instanceof Error
+            ? error
+            : new Error(
+                typeof error === 'string'
+                  ? error
+                  : 'Avatar rendering was interrupted.',
+              ),
+        );
+      else resolve();
+    };
+    const abort = () => finish(signal.reason);
+    const timeout = setTimeout(
+      () =>
+        finish(
+          new Error(
+            'Avatar rendering did not become ready in time. Please try again.',
+          ),
+        ),
+      30_000,
+    );
+    view.onFirstRendering = () => finish();
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) abort();
+  });
+}
+
 export async function attachAvatarSession(
   container: HTMLElement,
   session: VoiceSession,
@@ -55,6 +94,8 @@ export async function attachAvatarSession(
       ? `url(${JSON.stringify(session.spatius_avatar_background_url)})`
       : '';
     view = new AvatarView(avatar, container);
+    await waitForFirstRendering(view, signal);
+    signal.throwIfAborted();
     player = new AvatarPlayer(new LiveKitProvider(), view);
     // Borrow before connect; the host owns the room, microphone and audio playback.
     await player.attach(room);

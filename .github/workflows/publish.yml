@@ -37,6 +37,9 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
+      - name: Use supported npm for generated projects and publishing
+        run: npm install --global npm@11.21.3
+
       - name: Validate release and set package version from tag
         id: release
         run: node scripts/prepare-release.mjs

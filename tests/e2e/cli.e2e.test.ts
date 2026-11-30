@@ -1416,3 +1416,60 @@ if [ "$1" = "--version" ]; then echo 1.0; exit 0; fi
     ).resolves.toContain('Spatius voice agent starter');
   });
 });
+
+it('rejects npm 10 for LiveKit before writing a project', async () => {
+  const root = await createTemporaryDirectory();
+  const bin = await createFakeManagerPath(root);
+  await createFakeExecutable(bin, 'npm', '10.9.11');
+  const pending = runCli(
+    [
+      'app',
+      '--stack',
+      'cloudflare-livekit',
+      '--package-manager',
+      'npm',
+      '--python-package-manager',
+      'uv',
+      '--no-install',
+      '--no-setup',
+      '--no-interactive',
+    ],
+    root,
+    { PATH: bin, npm_config_user_agent: '' },
+  );
+  await expect(pending).rejects.toMatchObject({ code: 2 });
+  await expect(pending).rejects.toThrow('npm 11 or later');
+  await expect(readdir(join(root, 'app'))).rejects.toMatchObject({
+    code: 'ENOENT',
+  });
+});
+
+for (const [manager, version, stack] of [
+  ['npm', '11.21.3', 'cloudflare-livekit'],
+  ['pnpm', '12.5.1', 'cloudflare-livekit'],
+  ['npm', '10.9.11', 'cloudflare-agora'],
+] as const) {
+  it(`does not reject ${manager} ${version} on ${stack} due to an inherited npm user agent`, async () => {
+    const root = await createTemporaryDirectory();
+    const bin = await createFakeManagerPath(root, manager);
+    await createFakeExecutable(bin, manager, version);
+    await runCli(
+      [
+        'app',
+        '--stack',
+        stack,
+        '--package-manager',
+        manager,
+        '--no-install',
+        '--no-setup',
+        '--no-interactive',
+      ],
+      root,
+      { PATH: bin, npm_config_user_agent: 'npm/10.9.11 node/v22.20.0' },
+    );
+    const metadata = JSON.parse(
+      await readFile(join(root, 'app/package.json'), 'utf8'),
+    ) as { scripts: { dev: string } };
+    expect(metadata.scripts.dev).toBeTruthy();
+  });
+}

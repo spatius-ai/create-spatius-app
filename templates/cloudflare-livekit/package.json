@@ -24,7 +24,8 @@
     "postinstall": "wrangler types --strict-vars=false --env-interface CloudflareBindings"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.12",
+    "npm": ">=11"
   },
   "packageManager": "pnpm@12.5.1",
   "dependencies": {
