@@ -395,6 +395,37 @@ async function runCreateCommand(
       prompts,
       template.requiresPython !== false,
     );
+    const javascript = packageManagers.javascript;
+    let npmVersion = javascript.version;
+    if (
+      template.id === 'cloudflare-livekit' &&
+      javascript.name === 'npm' &&
+      (!npmVersion || npmVersion === 'unknown')
+    ) {
+      // Non-interactive --no-install normally skips tool probing. Check the
+      // selected npm if present, without requiring it for generation-only use.
+      const detected = await detectPackageManagers({
+        javascript: ['npm'],
+        python: [],
+      });
+      npmVersion = detected.javascript[0]?.version;
+    }
+    if (
+      template.id === 'cloudflare-livekit' &&
+      javascript.name === 'npm' &&
+      npmVersion &&
+      Number.parseInt(npmVersion, 10) < 11
+    ) {
+      throw new CliError(
+        'PACKAGE_MANAGER_UNAVAILABLE',
+        'The LiveKit starter requires npm 11 or later to preserve its dependency overrides.',
+        {
+          exitCode: EXIT_CODES.invalidArgument,
+          recovery:
+            'Upgrade npm to version 11 or later, or select --package-manager pnpm or bun.',
+        },
+      );
+    }
     const shouldInstall =
       !options.dryRun &&
       (options.install ??

@@ -28,12 +28,18 @@ const concurrentlyBin = join(
   require(concurrentlyPackage).bin.concurrently,
 );
 
-async function supervise(f, extraEnv, manager = 'npm', executable = manager) {
+async function supervise(
+  f,
+  extraEnv,
+  manager = 'npm',
+  executable = manager,
+  webArguments = [],
+) {
   const viteBin = join(f.root, 'node_modules', 'vite', 'bin');
   await mkdir(viteBin, { recursive: true });
   await writeFile(
     join(viteBin, 'vite.js'),
-    `process.argv = [process.argv[0], ${JSON.stringify(f.runtime)}, 'web']; await import(${JSON.stringify(pathToFileURL(f.runtime).href)});`,
+    `process.argv = [process.argv[0], ${JSON.stringify(f.runtime)}, 'web', ...process.argv.slice(2)]; await import(${JSON.stringify(pathToFileURL(f.runtime).href)});`,
   );
   const sourcePackage = JSON.parse(
     await readFile(join(templateDirectory, 'package.json'), 'utf8'),
@@ -84,7 +90,11 @@ async function supervise(f, extraEnv, manager = 'npm', executable = manager) {
   );
   const env = { ...f.env, ...extraEnv };
   env.PATH += `${delimiter}${process.env.PATH ?? process.env.Path ?? ''}`;
-  const spec = commandSpec(executable, ['run', 'dev'], env);
+  const spec = commandSpec(
+    executable,
+    ['run', 'dev', ...(webArguments.length ? ['--', ...webArguments] : [])],
+    env,
+  );
   const child = spawn(spec.command, spec.arguments_, {
     cwd: f.root,
     env,
@@ -366,3 +376,49 @@ test(
     await assertStopped(events.map(({ pid }) => pid));
   },
 );
+
+for (const manager of ['npm', 'pnpm']) {
+  test(
+    `root dev forwards Vite options literally to web only (${manager})`,
+    { timeout: 15000 },
+    async (t) => {
+      const f = await fixture(t, { uv: windows });
+      const args = [
+        '--port',
+        '5199',
+        '--host',
+        '127.0.0.1',
+        '--base',
+        '/a path/',
+      ];
+      const run = await supervise(
+        f,
+        {
+          DEV_TEST_RUNTIME_HOLD: '1',
+          DEV_TEST_WEB_EXIT: '0',
+        },
+        manager,
+        manager,
+        args,
+      );
+      const events = await waitForEvents(f.events, (events) =>
+        events.some((e) => e.role === 'web' && e.type === 'ready'),
+      );
+      assert.deepEqual(
+        events.find((e) => e.role === 'web' && e.type === 'invoked').args,
+        args,
+      );
+      for (const event of events.filter((e) =>
+        ['lk', 'uv', 'python'].includes(e.role),
+      )) {
+        assert.ok(!event.args.includes('--port'));
+      }
+      await writeFile(f.env.DEV_TEST_RELEASE, 'exit');
+      const result = await run.done;
+      assert.notEqual(result.code, null, result.output);
+      assert.match(result.output, /exited with code 0/);
+      await assertStopped(events.map(({ pid }) => pid));
+      assertNoCredentials(result.output);
+    },
+  );
+}

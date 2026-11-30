@@ -18,6 +18,7 @@ const result = await runProcess(
   process.execPath,
   [
     join(projectDirectory, 'node_modules', 'vite', 'bin', 'vite.js'),
+    ...JSON.parse(process.env.SPATIUS_WEB_DEV_ARGS || '[]'),
     ...process.argv.slice(2),
   ],
   { cwd: projectDirectory, env: process.env },
