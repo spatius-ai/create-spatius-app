@@ -97,7 +97,7 @@ On npm, **create-spatius-app → Settings → Trusted publishing** should config
 | Allowed actions      | Allow direct `npm publish`                 |
 
 No `NPM_TOKEN` or `NODE_AUTH_TOKEN` secret is needed. The workflow grants
-`id-token: write` and selects Node 24 with a compatible bundled npm. Keep
+`id-token: write` and selects Node 24 with npm 11.21.3, matching the CI toolchain. Keep
 `publishConfig.provenance` enabled.
 
 ## Failures and retries
