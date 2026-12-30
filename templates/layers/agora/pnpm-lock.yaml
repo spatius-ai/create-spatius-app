@@ -2460,8 +2460,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  ua-parser-js@0.7.41:
-    resolution: {integrity: sha512-O3oYyCMPYgNNHuO7Jjk3uacJWZF8loBgwrfd/5LE/HyZ3lUIOdniQ7DNXJcIgZbwioZxk0fLfI4EVnetdiX5jg==}
+  ua-parser-js@0.7.42:
+    resolution: {integrity: sha512-ul+kFKZWeI3tW5+h4OQdzAOtNh8U8da1AHgoh4BC7u0vPm8dA5RRm1+Wk6Rz0jLXme7E5xgYkJNtOQWj5+szrg==}
     hasBin: true
 
   undici-types@8.9.0:
@@ -2695,7 +2695,7 @@ snapshots:
   '@agora-js/shared@4.24.8(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       axios: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      ua-parser-js: 0.7.41
+      ua-parser-js: 0.7.42
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -3697,7 +3697,7 @@ snapshots:
       axios: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       formdata-polyfill: 4.0.10
       pako: 2.2.0
-      ua-parser-js: 0.7.41
+      ua-parser-js: 0.7.42
       webrtc-adapter: 8.2.0
     transitivePeerDependencies:
       - debug
@@ -4635,7 +4635,7 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  ua-parser-js@0.7.41: {}
+  ua-parser-js@0.7.42: {}
 
   undici-types@8.9.0: {}
 
